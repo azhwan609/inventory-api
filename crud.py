@@ -1,3 +1,4 @@
+from datetime import datetime
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 from fastapi import HTTPException
@@ -26,14 +27,46 @@ def _commit(db):
     except Exception:
         db.rollback(); raise
 
-def adjust(db: Session, product_id: int, warehouse_id: int, delta: int, key: str):
-    old = _existing(db, key)
-    if old: return old
-    row = _lock(db, product_id, warehouse_id)
-    if row.quantity + delta < row.reserved: raise HTTPException(409, "Adjustment would violate reserved stock")
-    row.quantity += delta; row.version += 1
-    movement = _movement(db, product_id, warehouse_id, delta, "adjust", key)
-    _commit(db); return movement
+def adjust(db: Session, product_id: int, warehouse_id: int, delta: int, reason: str, idempotency_key: str | None):
+    if idempotency_key:
+        existing = db.execute(
+            select(InventoryMovement).where(InventoryMovement.idempotency_key == idempotency_key)
+        ).scalar_one_or_none()
+        if existing:
+            return existing
+
+    inv = db.execute(
+        select(Inventory).where(
+            Inventory.product_id == product_id,
+            Inventory.warehouse_id == warehouse_id
+        ).with_for_update()
+    ).scalar_one_or_none()
+
+    if inv is None:
+        inv = Inventory(product_id=product_id, warehouse_id=warehouse_id, quantity=0, reserved=0)
+        db.add(inv)
+        db.flush()
+
+    new_qty = inv.quantity + delta
+    if new_qty < 0 or new_qty < inv.reserved:
+        raise HTTPException(409, "insufficient stock")
+
+    inv.quantity = new_qty
+    inv.version += 1
+    inv.updated_at = datetime.utcnow()
+
+    mv = InventoryMovement(
+        product_id=product_id,
+        warehouse_id=warehouse_id,
+        delta=delta,
+        reason=reason,
+        idempotency_key=idempotency_key
+    )
+    db.add(mv)
+    db.commit()
+    db.refresh(mv)
+    return mv
+
 
 def reserve(db: Session, product_id: int, warehouse_id: int, qty: int, key: str):
     old = _existing(db, key)

@@ -20,6 +20,7 @@ class InventoryAdjust(BaseModel):
     warehouse_id: int
     delta: int
     idempotency_key: str = Field(min_length=1, max_length=150)
+    reason: str = "adjust"
 
 class InventoryReserve(BaseModel):
     product_id: int

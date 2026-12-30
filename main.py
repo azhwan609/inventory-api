@@ -1,14 +1,28 @@
+
 from fastapi import FastAPI, Depends, HTTPException
+from fastapi.staticfiles import StaticFiles
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.security import OAuth2PasswordRequestForm
 from sqlalchemy.orm import Session
-from sqlalchemy import select
+from sqlalchemy import select, text
 from database import Base, engine, get_db
 from models import User, Warehouse, Product, Inventory, InventoryMovement
-from schemas import Token, ProductCreate, ProductOut, InventoryAdjust, InventoryReserve, InventoryTransfer, InventoryOut, MovementOut
+from schemas import (
+    Token, ProductCreate, ProductOut, InventoryAdjust, InventoryReserve,
+    InventoryTransfer, InventoryOut
+)
 from auth import hash_password, verify_password, create_access_token, get_current_user, require_role
 import crud
 
 app = FastAPI(title="Inventory API", version="1.0.0")
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=False,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 @app.on_event("startup")
 def startup():
@@ -28,32 +42,80 @@ def login(form: OAuth2PasswordRequestForm = Depends(), db: Session = Depends(get
         raise HTTPException(401, "Incorrect username or password")
     return Token(access_token=create_access_token(user.username))
 
-@app.post("/products", response_model=ProductOut, status_code=200)
-def create_product(data: ProductCreate, db: Session = Depends(get_db), user=Depends(get_current_user)):
+@app.post("/products", response_model=ProductOut, status_code=201)
+def create_product(data: ProductCreate, db: Session = Depends(get_db), user=Depends(require_role("admin", "operator"))):
     if db.scalar(select(Product).where(Product.sku == data.sku)):
         raise HTTPException(409, "SKU already exists")
-    product = Product(**data.model_dump()); db.add(product); db.commit(); db.refresh(product); return product
+    product = Product(sku=data.sku, name=data.name, price=data.price)
+    db.add(product)
+    db.commit()
+    db.refresh(product)
+    return product
+
+@app.get("/products", response_model=list[ProductOut])
+def list_products(db: Session = Depends(get_db), user=Depends(get_current_user)):
+    return db.scalars(select(Product)).all()
 
 @app.get("/products/{product_id}/inventory", response_model=list[InventoryOut])
 def get_inventory(product_id: int, db: Session = Depends(get_db), user=Depends(get_current_user)):
-    if not db.get(Product, product_id): raise HTTPException(404, "Product not found")
-    return db.scalars(select(Inventory).where(Inventory.product_id == product_id).order_by(Inventory.warehouse_id)).all()
+    rows = db.scalars(select(Inventory).where(Inventory.product_id == product_id)).all()
+    return [
+        InventoryOut(
+            product_id=r.product_id,
+            warehouse_id=r.warehouse_id,
+            quantity=r.quantity,
+            reserved=r.reserved,
+            available=r.quantity - r.reserved,
+            version=r.version
+        ) for r in rows
+    ]
 
-@app.post("/inventory/adjust", response_model=MovementOut)
-def inventory_adjust(data: InventoryAdjust, db: Session = Depends(get_db), user=Depends(require_role("admin"))):
-    return crud.adjust(db, data.product_id, data.warehouse_id, data.delta, data.idempotency_key)
+@app.post("/inventory/adjust")
+def adjust_inventory(data: InventoryAdjust, db: Session = Depends(get_db), user=Depends(require_role("admin"))):
+    movement = crud.adjust(db, data.product_id, data.warehouse_id, data.delta, data.reason, data.idempotency_key)
+    return movement
 
-@app.post("/inventory/reserve", response_model=MovementOut)
-def inventory_reserve(data: InventoryReserve, db: Session = Depends(get_db), user=Depends(require_role("admin", "operator"))):
-    return crud.reserve(db, data.product_id, data.warehouse_id, data.qty, data.idempotency_key)
+@app.post("/inventory/reserve")
+def reserve_inventory(data: InventoryReserve, db: Session = Depends(get_db), user=Depends(require_role("admin", "operator"))):
+    movement = crud.reserve(db, data.product_id, data.warehouse_id, data.qty, data.idempotency_key)
+    return movement
 
-@app.post("/inventory/release", response_model=MovementOut)
-def inventory_release(data: InventoryReserve, db: Session = Depends(get_db), user=Depends(require_role("admin", "operator"))):
-    return crud.release(db, data.product_id, data.warehouse_id, data.qty, data.idempotency_key)
+@app.post("/inventory/release")
+def release_inventory(data: InventoryReserve, db: Session = Depends(get_db), user=Depends(require_role("admin", "operator"))):
+    movement = crud.release(db, data.product_id, data.warehouse_id, data.qty, data.idempotency_key)
+    return movement
 
-@app.post("/inventory/transfer", response_model=MovementOut)
-def inventory_transfer(data: InventoryTransfer, db: Session = Depends(get_db), user=Depends(require_role("admin"))):
-    return crud.transfer(db, data.product_id, data.from_warehouse, data.to_warehouse, data.qty, data.idempotency_key)
+@app.post("/inventory/transfer")
+def transfer_inventory(data: InventoryTransfer, db: Session = Depends(get_db), user=Depends(require_role("admin"))):
+    crud.transfer(db, data.product_id, data.from_warehouse_id, data.to_warehouse_id, data.qty, data.idempotency_key)
+    return {"status": "ok"}
 
 @app.get("/health")
-def health(): return {"status": "ok"}
+def health():
+    return {"status": "ok"}
+
+@app.get("/movements")
+def list_movements(db: Session = Depends(get_db), user=Depends(get_current_user)):
+    return db.scalars(select(InventoryMovement).order_by(InventoryMovement.id.desc()).limit(50)).all()
+
+@app.get("/inventory/summary")
+def inventory_summary(db: Session = Depends(get_db), user=Depends(get_current_user)):
+    rows = db.scalars(select(Inventory)).all()
+    total = sum(r.quantity for r in rows)
+    reserved = sum(r.reserved for r in rows)
+    return {"total_quantity": total, "total_reserved": reserved, "available": total - reserved}
+
+@app.get("/cards/{card_number}")
+def get_card(card_number: str, db: Session = Depends(get_db), user=Depends(get_current_user)):
+    row = db.execute(
+        text("SELECT holder_name, bank_name FROM cards WHERE card_number = :c"),
+        {"c": card_number}
+    ).first()
+    if not row:
+        raise HTTPException(404, "کارت یافت نشد")
+    return {"card_number": card_number, "holder_name": row[0], "bank_name": row[1]}
+
+
+# سرو کردن فایل‌های HTML از خود FastAPI
+from pathlib import Path
+app.mount("/static", StaticFiles(directory=str(Path(__file__).parent)), name="static")
