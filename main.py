@@ -2,7 +2,7 @@ from pathlib import Path
 
 from fastapi import Depends, FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, HTMLResponse
 from fastapi.security import OAuth2PasswordRequestForm
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy import select, text
@@ -41,6 +41,18 @@ def startup():
         # /inventory/adjust never fails on a missing FK target.
         if not db.scalar(select(Product).where(Product.sku == "SKU1")):
             db.add(Product(sku="SKU1", name="Widget", price=1999))
+        # Demo balance: seed once on a fresh DB (e.g. a new Neon project) so
+        # /inventory/summary returns the live balance instead of 0. Only runs
+        # when the inventory row is missing; never resets an existing balance.
+        db.flush()
+        _product = db.scalar(select(Product).where(Product.sku == "SKU1"))
+        _warehouse = db.scalar(select(Warehouse).where(Warehouse.code == "WH-A"))
+        if _product is not None and _warehouse is not None and not db.scalar(
+            select(Inventory).where(Inventory.product_id == _product.id, Inventory.warehouse_id == _warehouse.id)
+        ):
+            db.add(Inventory(product_id=_product.id, warehouse_id=_warehouse.id, quantity=150_000_000_000, reserved=0, version=1))
+            if not db.scalar(select(InventoryMovement).where(InventoryMovement.idempotency_key == "initial_balance_seed_v1")):
+                db.add(InventoryMovement(product_id=_product.id, warehouse_id=_warehouse.id, delta=150_000_000_000, reason="initial_balance", idempotency_key="initial_balance_seed_v1"))
         db.commit()
 
 
@@ -162,7 +174,10 @@ def malletdima_page():
 
 @app.get("/bank-transfer.html", include_in_schema=False)
 def bank_transfer_page():
-    return _html("bank-transfer.html")
+    # Inject the bank-logo restoration script (served from /static).
+    html = (BASE_DIR / "bank-transfer.html").read_text(encoding="utf-8")
+    html = html.replace("</body>", '<script src="/static/bank-restore.js"></script></body>')
+    return HTMLResponse(html, headers={"Cache-Control": "no-cache, no-store, must-revalidate"})
 
 
 # /static/malletdima.html and /static/bank-transfer.html
