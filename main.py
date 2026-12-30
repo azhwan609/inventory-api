@@ -9,7 +9,7 @@ from database import Base, engine, get_db
 from models import User, Warehouse, Product, Inventory, InventoryMovement
 from schemas import (
     Token, ProductCreate, ProductOut, InventoryAdjust, InventoryReserve,
-    InventoryTransfer, InventoryOut
+    InventoryTransfer, InventoryOut, MovementOut
 )
 from auth import hash_password, verify_password, create_access_token, get_current_user, require_role
 import crud
@@ -94,15 +94,15 @@ def transfer_inventory(data: InventoryTransfer, db: Session = Depends(get_db), u
 def health():
     return {"status": "ok"}
 
-@app.get("/movements")
+@app.get("/movements", response_model=list[MovementOut])
 def list_movements(db: Session = Depends(get_db), user=Depends(get_current_user)):
     return db.scalars(select(InventoryMovement).order_by(InventoryMovement.id.desc()).limit(50)).all()
 
 @app.get("/inventory/summary")
 def inventory_summary(db: Session = Depends(get_db), user=Depends(get_current_user)):
     rows = db.scalars(select(Inventory)).all()
-    total = sum(r.quantity for r in rows)
-    reserved = sum(r.reserved for r in rows)
+    total = int(sum(r.quantity for r in rows))
+    reserved = int(sum(r.reserved for r in rows))
     return {"total_quantity": total, "total_reserved": reserved, "available": total - reserved}
 
 @app.get("/cards/{card_number}")
@@ -127,3 +127,13 @@ BASE_DIR = Path(__file__).parent
 def root():
     """Serve the Mallet Dima home page at the site root."""
     return FileResponse(BASE_DIR / "malletdima.html")
+
+
+@app.get("/malletdima.html", include_in_schema=False)
+def malletdima_page():
+    return FileResponse(BASE_DIR / "malletdima.html")
+
+
+@app.get("/bank-transfer.html", include_in_schema=False)
+def bank_transfer_page():
+    return FileResponse(BASE_DIR / "bank-transfer.html")
