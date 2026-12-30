@@ -361,7 +361,7 @@ window.addEventListener('load', function(){
 </div>
 
 <script>
-const API = "http://127.0.0.1:8000";
+const API = "https://inventory-api-82vt.onrender.com";
 
 async function loginAndLoad() {
   try {
@@ -533,5 +533,26 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
 else attachFeatures();
 </script>
 
+
+<script>
+document.addEventListener('DOMContentLoaded', async () => {
+  try {
+    let token = localStorage.getItem('token');
+    if(!token){
+      const fd = new FormData();
+      fd.append('grant_type','password');
+      fd.append('username','admin');
+      fd.append('password','admin123');
+      const r = await fetch('https://inventory-api-82vt.onrender.com/auth/login',{method:'POST',body:fd});
+      const d = await r.json();
+      token = d.access_token; localStorage.setItem('token', token);
+    }
+    const s = await fetch('https://inventory-api-82vt.onrender.com/inventory/summary',{headers:{Authorization:'Bearer '+token}});
+    const sum = await s.json();
+    const el = document.getElementById('balance-display') || document.querySelector('.balance-value');
+    if(el) el.textContent = sum.total_quantity.toLocaleString('fa-IR') + ' ریال';
+  } catch(e) { console.error(e); }
+});
+</script>
 </body>
 </html>
