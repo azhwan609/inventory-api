@@ -1,21 +1,24 @@
-from fastapi import FastAPI, Depends, HTTPException
-from fastapi.responses import FileResponse
-from fastapi.staticfiles import StaticFiles
+from pathlib import Path
+
+from fastapi import Depends, FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
 from fastapi.security import OAuth2PasswordRequestForm
-from sqlalchemy.orm import Session
+from fastapi.staticfiles import StaticFiles
 from sqlalchemy import select, text
-from database import Base, engine, get_db
-from models import User, Warehouse, Product, Inventory, InventoryMovement
-from schemas import (
-    Token, ProductCreate, ProductOut, InventoryAdjust, InventoryReserve,
-    InventoryTransfer, InventoryOut, MovementOut
-)
-from auth import hash_password, verify_password, create_access_token, get_current_user, require_role
+from sqlalchemy.orm import Session
+
 import crud
+from auth import create_access_token, get_current_user, hash_password, require_role, verify_password
+from database import Base, engine, get_db
+from models import Inventory, InventoryMovement, Product, User, Warehouse
+from schemas import InventoryAdjust, InventoryOut, InventoryReserve, InventoryTransfer, MovementOut, ProductCreate, ProductOut, Token
+
+BASE_DIR = Path(__file__).parent
 
 app = FastAPI(title="Inventory API", version="1.0.0")
 
+# Same-origin frontend on Render + local dev. "*" also covers any Render subdomain.
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
@@ -23,6 +26,7 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
 
 @app.on_event("startup")
 def startup():
@@ -33,7 +37,12 @@ def startup():
         for code in ("WH-A", "WH-B"):
             if not db.scalar(select(Warehouse).where(Warehouse.code == code)):
                 db.add(Warehouse(code=code, name=code))
+        # Demo balance lives on product 1 / warehouse 1; seed it on a fresh DB so
+        # /inventory/adjust never fails on a missing FK target.
+        if not db.scalar(select(Product).where(Product.sku == "SKU1")):
+            db.add(Product(sku="SKU1", name="Widget", price=1999))
         db.commit()
+
 
 @app.post("/auth/login", response_model=Token)
 def login(form: OAuth2PasswordRequestForm = Depends(), db: Session = Depends(get_db)):
@@ -41,6 +50,7 @@ def login(form: OAuth2PasswordRequestForm = Depends(), db: Session = Depends(get
     if not user or not verify_password(form.password, user.hashed_password):
         raise HTTPException(401, "Incorrect username or password")
     return Token(access_token=create_access_token(user.username))
+
 
 @app.post("/products", response_model=ProductOut, status_code=201)
 def create_product(data: ProductCreate, db: Session = Depends(get_db), user=Depends(require_role("admin", "operator"))):
@@ -52,88 +62,108 @@ def create_product(data: ProductCreate, db: Session = Depends(get_db), user=Depe
     db.refresh(product)
     return product
 
+
 @app.get("/products", response_model=list[ProductOut])
 def list_products(db: Session = Depends(get_db), user=Depends(get_current_user)):
     return db.scalars(select(Product)).all()
+
 
 @app.get("/products/{product_id}/inventory", response_model=list[InventoryOut])
 def get_inventory(product_id: int, db: Session = Depends(get_db), user=Depends(get_current_user)):
     rows = db.scalars(select(Inventory).where(Inventory.product_id == product_id)).all()
     return [
-        InventoryOut(
-            product_id=r.product_id,
-            warehouse_id=r.warehouse_id,
-            quantity=r.quantity,
-            reserved=r.reserved,
-            available=r.quantity - r.reserved,
-            version=r.version
-        ) for r in rows
+        InventoryOut(product_id=r.product_id, warehouse_id=r.warehouse_id, quantity=int(r.quantity), reserved=int(r.reserved), available=int(r.quantity - r.reserved), version=r.version)
+        for r in rows
     ]
+
+
+def _movement_payload(m):
+    return {
+        "id": m.id,
+        "product_id": m.product_id,
+        "warehouse_id": m.warehouse_id,
+        "delta": int(m.delta),
+        "reason": m.reason,
+        "idempotency_key": m.idempotency_key,
+        "created_at": m.created_at,
+        "trace_id": f"TRX-{m.id}",
+        "status": "success",
+    }
+
 
 @app.post("/inventory/adjust")
 def adjust_inventory(data: InventoryAdjust, db: Session = Depends(get_db), user=Depends(require_role("admin"))):
+    # Accepts delta, reason and idempotency_key (see schemas.InventoryAdjust).
+    # quantity/reserved/delta columns are BigInteger (see models.py).
     movement = crud.adjust(db, data.product_id, data.warehouse_id, data.delta, data.reason, data.idempotency_key)
-    return movement
+    return _movement_payload(movement)
+
 
 @app.post("/inventory/reserve")
 def reserve_inventory(data: InventoryReserve, db: Session = Depends(get_db), user=Depends(require_role("admin", "operator"))):
-    movement = crud.reserve(db, data.product_id, data.warehouse_id, data.qty, data.idempotency_key)
-    return movement
+    return _movement_payload(crud.reserve(db, data.product_id, data.warehouse_id, data.qty, data.idempotency_key))
+
 
 @app.post("/inventory/release")
 def release_inventory(data: InventoryReserve, db: Session = Depends(get_db), user=Depends(require_role("admin", "operator"))):
-    movement = crud.release(db, data.product_id, data.warehouse_id, data.qty, data.idempotency_key)
-    return movement
+    return _movement_payload(crud.release(db, data.product_id, data.warehouse_id, data.qty, data.idempotency_key))
+
 
 @app.post("/inventory/transfer")
 def transfer_inventory(data: InventoryTransfer, db: Session = Depends(get_db), user=Depends(require_role("admin"))):
     crud.transfer(db, data.product_id, data.from_warehouse_id, data.to_warehouse_id, data.qty, data.idempotency_key)
     return {"status": "ok"}
 
+
 @app.get("/health")
 def health():
     return {"status": "ok"}
+
 
 @app.get("/movements", response_model=list[MovementOut])
 def list_movements(db: Session = Depends(get_db), user=Depends(get_current_user)):
     return db.scalars(select(InventoryMovement).order_by(InventoryMovement.id.desc()).limit(50)).all()
 
+
 @app.get("/inventory/summary")
 def inventory_summary(db: Session = Depends(get_db), user=Depends(get_current_user)):
     rows = db.scalars(select(Inventory)).all()
-    total = int(sum(r.quantity for r in rows))
-    reserved = int(sum(r.reserved for r in rows))
-    return {"total_quantity": total, "total_reserved": reserved, "available": total - reserved}
+    total = int(sum(int(r.quantity) for r in rows))
+    reserved = int(sum(int(r.reserved) for r in rows))
+    return {"total_quantity": total, "total_reserved": reserved, "available": total - reserved, "balance": total}
+
 
 @app.get("/cards/{card_number}")
 def get_card(card_number: str, db: Session = Depends(get_db), user=Depends(get_current_user)):
-    row = db.execute(
-        text("SELECT holder_name, bank_name FROM cards WHERE card_number = :c"),
-        {"c": card_number}
-    ).first()
+    try:
+        row = db.execute(text("SELECT holder_name, bank_name FROM cards WHERE card_number = :c"), {"c": card_number}).first()
+    except Exception:
+        db.rollback()
+        row = None
     if not row:
         raise HTTPException(404, "کارت یافت نشد")
     return {"card_number": card_number, "holder_name": row[0], "bank_name": row[1]}
 
 
-# سرو کردن فایل‌های HTML از خود FastAPI
-from pathlib import Path
-app.mount("/static", StaticFiles(directory=str(Path(__file__).parent)), name="static")
-
-BASE_DIR = Path(__file__).parent
+def _html(name: str) -> FileResponse:
+    # no-cache: browsers must pick up new frontend builds right after a Render deploy.
+    return FileResponse(BASE_DIR / name, media_type="text/html", headers={"Cache-Control": "no-cache, no-store, must-revalidate"})
 
 
 @app.get("/", include_in_schema=False)
 def root():
-    """Serve the Mallet Dima home page at the site root."""
-    return FileResponse(BASE_DIR / "malletdima.html")
+    return _html("malletdima.html")
 
 
 @app.get("/malletdima.html", include_in_schema=False)
 def malletdima_page():
-    return FileResponse(BASE_DIR / "malletdima.html")
+    return _html("malletdima.html")
 
 
 @app.get("/bank-transfer.html", include_in_schema=False)
 def bank_transfer_page():
-    return FileResponse(BASE_DIR / "bank-transfer.html")
+    return _html("bank-transfer.html")
+
+
+# /static/malletdima.html and /static/bank-transfer.html
+app.mount("/static", StaticFiles(directory=str(BASE_DIR)), name="static")
