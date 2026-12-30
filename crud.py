@@ -1,4 +1,3 @@
-from datetime import datetime
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 from fastapi import HTTPException
@@ -53,7 +52,6 @@ def adjust(db: Session, product_id: int, warehouse_id: int, delta: int, reason: 
 
     inv.quantity = new_qty
     inv.version += 1
-    inv.updated_at = datetime.utcnow()
 
     mv = InventoryMovement(
         product_id=product_id,
