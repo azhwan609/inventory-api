@@ -1,0 +1,26 @@
+name: Import bank-transfer
+on:
+  workflow_dispatch:
+    inputs:
+      file_url:
+        required: true
+        type: string
+      expected_sha256:
+        required: true
+        type: string
+permissions:
+  contents: write
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Replace bank-transfer.html
+        run: |
+          curl --fail --location --silent --show-error "${{ inputs.file_url }}" --output bank-transfer.html
+          echo "${{ inputs.expected_sha256 }}  bank-transfer.html" | sha256sum --check -
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add bank-transfer.html
+          git commit -m "Replace bank-transfer.html with Google Drive version"
+          git push
