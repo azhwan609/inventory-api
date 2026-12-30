@@ -2,6 +2,8 @@
 // bank-transfer.html (commit 68b4cab), served at /static/assets/bank-logos-source.html.
 (function(){
   var EXTRA=[
+    {name:'بانک ملت',bins:['610433'],color:'#ba0c2f',mark:'م'},
+    {name:'بانک کشاورزی',bins:['603770'],color:'#15803d',mark:'ک'},
     {name:'بانک ملی ایران',bins:['603799'],color:'#b91c1c',mark:'م'},
     {name:'بانک تجارت',bins:['627353'],color:'#0f766e',mark:'ت'},
     {name:'بانک صادرات ایران',bins:['603769'],color:'#1d4ed8',mark:'ص'},

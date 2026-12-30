@@ -176,9 +176,21 @@ def malletdima_page():
 def bank_transfer_page():
     # Inject the bank-logo restoration script (served from /static).
     html = (BASE_DIR / "bank-transfer.html").read_text(encoding="utf-8")
-    html = html.replace("</body>", '<script src="/static/bank-restore.js"></script></body>')
+    html = html.replace("</body>", '<script src="/static/bank-restore.js?v=4"></script></body>')
     return HTMLResponse(html, headers={"Cache-Control": "no-cache, no-store, must-revalidate"})
 
 
-# /static/malletdima.html and /static/bank-transfer.html
+# Explicit routes BEFORE the /static mount so the logo script is also
+# injected when the page is opened via /static/bank-transfer.html.
+@app.get("/static/bank-transfer.html", include_in_schema=False)
+def static_bank_transfer_page():
+    return bank_transfer_page()
+
+
+@app.get("/static/malletdima.html", include_in_schema=False)
+def static_malletdima_page():
+    return _html("malletdima.html")
+
+
+# /static/* (bank-restore.js, assets/bank-logos-source.html, raw HTML files)
 app.mount("/static", StaticFiles(directory=str(BASE_DIR)), name="static")
