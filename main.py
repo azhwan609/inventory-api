@@ -1,5 +1,5 @@
-
 from fastapi import FastAPI, Depends, HTTPException
+from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.security import OAuth2PasswordRequestForm
@@ -119,3 +119,11 @@ def get_card(card_number: str, db: Session = Depends(get_db), user=Depends(get_c
 # سرو کردن فایل‌های HTML از خود FastAPI
 from pathlib import Path
 app.mount("/static", StaticFiles(directory=str(Path(__file__).parent)), name="static")
+
+BASE_DIR = Path(__file__).parent
+
+
+@app.get("/", include_in_schema=False)
+def root():
+    """Serve the Mallet Dima home page at the site root."""
+    return FileResponse(BASE_DIR / "malletdima.html")
