@@ -42,7 +42,10 @@
     '#home .promo-art{right:24px;left:auto;top:38px;font-size:58px}',
     '#home .promo-cta{right:20px;left:auto;bottom:14px;color:#fff;font-weight:700}',
     '#home .service-circle{width:72px;height:72px;background:#3b3b3b}',
-    '#home .see-all{margin-top:26px}'
+    '#home .see-all{margin-top:64px}',
+    '#home .services{padding-top:36px}',
+    '#home .home-head{padding:10px 16px 16px}',
+    '#home .quick-circle{width:68px;height:68px}'
   ].join('\n');
   document.head.appendChild(style);
 
