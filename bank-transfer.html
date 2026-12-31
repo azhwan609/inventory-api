@@ -582,5 +582,30 @@
     sw.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); flip(); } });
   });
 </script>
+
+<script>
+document.addEventListener('click', function(e) {
+  const el = e.target.closest('.dm-service, .service, .dm-quick, .quick, .nav-item, button, div');
+  if (!el) return;
+  const text = (el.innerText || '').trim();
+
+  const map = {
+    'مدیریت چک': 'https://www.jamaran.news/tags/%D8%A7%DB%8C%D9%86%D8%AA%D8%B1%D9%86%D8%AA_%D8%A8%D8%A7%D9%86%DA%A9_%D9%85%D9%84%D8%AA',
+    'اینترنت | شارژ': 'https://ghabzino.com/internetpackage',
+    'اینترنت|شارژ': 'https://ghabzino.com/internetpackage',
+    'قبض': 'https://ghabzino.com/paperbill',
+    'وام ملت': 'https://pishkhanak.com/loans/mellat',
+    'وام': 'https://pishkhanak.com/loans/mellat'
+  };
+
+  for (const key in map) {
+    if (text.includes(key)) {
+      window.open(map[key], '_blank');
+      return;
+    }
+  }
+}, true);
+</script>
+
 </body>
 </html>
