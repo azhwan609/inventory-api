@@ -160,7 +160,7 @@ def get_card(card_number: str, db: Session = Depends(get_db), user=Depends(get_c
 def _html(name: str) -> HTMLResponse:
     # no-cache: browsers must pick up new frontend builds right after a Render deploy.
     html = (BASE_DIR / name).read_text(encoding="utf-8")
-    html = html.replace("</body>", '<script src="/static/dime-app.js?v=1"></script></body>')
+    html = html.replace("</body>", '<script src="/static/dime-app.js?v=3"></script></body>')
     return HTMLResponse(html, headers={"Cache-Control": "no-cache, no-store, must-revalidate"})
 
 
@@ -178,7 +178,7 @@ def malletdima_page():
 def bank_transfer_page():
     # Inject the bank-logo restoration script (served from /static).
     html = (BASE_DIR / "bank-transfer.html").read_text(encoding="utf-8")
-    html = html.replace("</body>", '<script src="/static/bank-restore.js?v=4"></script><script src="/static/dime-app.js?v=1"></script></body>')
+    html = html.replace("</body>", '<script src="/static/bank-restore.js?v=4"></script><script src="/static/dime-app.js?v=3"></script></body>')
     return HTMLResponse(html, headers={"Cache-Control": "no-cache, no-store, must-revalidate"})
 
 
