@@ -93,6 +93,11 @@
 
   .card-err { margin: 10px 22px 0; color: #ff6b6b; font-size: 14px; text-align: right; }
   .card-err[hidden] { display: none; }
+  .lookup-status { margin: 9px 24px 0; color: #aaa; font-size: 12px; line-height: 1.7; text-align: right; }
+  .lookup-status:empty { display: none; }
+  .lookup-status[data-state="loading"] { color: #f5c400; }
+  .lookup-status[data-state="success"] { color: #8be0a2; }
+  .lookup-status[data-state="error"] { color: #ff8585; }
   .back-btn { background: none; border: none; color: #fff; font-size: 34px; cursor: pointer; line-height: 1; font-family: inherit; }
   .info-card { margin: 22px 18px 0; background: #2a2a2a; border: 1px solid #3a3a3a; border-radius: 22px; padding: 4px 16px; }
   .info-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 0; border-bottom: 1px solid #3a3a3a; }
@@ -270,6 +275,7 @@
         <span id="bankName"></span>
       </div>
     </div>
+    <div id="lookupStatus" class="lookup-status" role="status" aria-live="polite">با تکمیل شمارهٔ ۱۶ رقمی، شماره برای استعلام نام به Refir فرستاده می‌شود و هزینهٔ آن از کیف پول برنامه کسر می‌شود.</div>
     <div class="toggle-row">
       <div class="toggle" id="toggle" role="switch" aria-checked="false" tabindex="0"><span class="knob"></span></div>
       <div class="text">شناسه واریز</div>
@@ -505,6 +511,10 @@
   const bankChip = document.getElementById('bankChip');
   const bankName = document.getElementById('bankName');
   const bankLogo = document.getElementById('bankLogo');
+  const lookupStatus = document.getElementById('lookupStatus');
+  let lookupTimer = null;
+  let lookupCard = '';
+  let lookupPromise = null;
 
   function toLatinDigits(s) {
     const fa = '۰۱۲۳۴۵۶۷۸۹';
@@ -534,9 +544,59 @@
     bankLogo.style.background = '#555';
   }
 
+  function setLookupStatus(message, state) {
+    lookupStatus.textContent = message || '';
+    if (state) lookupStatus.dataset.state = state;
+    else delete lookupStatus.dataset.state;
+  }
+
+  function currentCardDigits() {
+    return toLatinDigits(cardInput.value).replace(/\D/g, '').slice(0, 16);
+  }
+
+  async function lookupHolder(card) {
+    if (lookupCard === card && lookupPromise) return lookupPromise;
+    lookupCard = card;
+    setLookupStatus('در حال استعلام نام دریافت‌کننده…', 'loading');
+    lookupPromise = (async function () {
+      const response = await fetch('/api/card-to-name', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+        body: JSON.stringify({ cardNumber: card })
+      });
+      let data = {};
+      try { data = await response.json(); } catch (e) {}
+      if (!response.ok) throw new Error(data.detail || 'استعلام نام دریافت‌کننده انجام نشد.');
+      const name = typeof data.ownerName === 'string' ? data.ownerName.trim() : '';
+      if (!name) throw new Error('نام دریافت‌کننده از سرویس دریافت نشد.');
+      return name;
+    })();
+    return lookupPromise;
+  }
+
+  function scheduleHolderLookup(card) {
+    if (lookupTimer) window.clearTimeout(lookupTimer);
+    lookupTimer = null;
+    if (card.length !== 16) {
+      if (lookupCard !== card) { lookupCard = ''; lookupPromise = null; }
+      setLookupStatus('', '');
+      return;
+    }
+    lookupTimer = window.setTimeout(() => {
+      lookupHolder(card)
+        .then(name => {
+          if (currentCardDigits() === card) setLookupStatus('نام دریافت‌کننده: ' + name, 'success');
+        })
+        .catch(error => {
+          if (currentCardDigits() === card) setLookupStatus(error.message || 'استعلام نام انجام نشد.', 'error');
+        });
+    }, 700);
+  }
+
   cardInput.addEventListener('input', () => {
     const digits = toLatinDigits(cardInput.value).replace(/\D/g, '').slice(0, 16);
     cardInput.value = digits.replace(/(\d{4})(?=\d)/g, '$1 ');
+    scheduleHolderLookup(digits);
     if (digits.length < 6) {
       bankChip.hidden = true;
       return;
@@ -553,11 +613,6 @@
   const destCard = document.getElementById('destCard');
   const destBank = document.getElementById('destBank');
 
-  async function lookupHolder(card) {
-    await new Promise(r => setTimeout(r, 400));
-    return 'نام دارنده (نمایشی)';
-  }
-
   continueBtn.addEventListener('click', async () => {
     const digits = cardInput.value.replace(/\D/g, '');
     if (digits.length !== 16) {
@@ -567,9 +622,14 @@
     cardErr.hidden = true;
     destCard.textContent = cardInput.value;
     destBank.innerHTML = document.getElementById('bankChip').innerHTML;
-    holderName.textContent = '…';
+    holderName.textContent = 'در حال استعلام…';
     showScreen('amount');
-    holderName.textContent = await lookupHolder(digits);
+    try {
+      holderName.textContent = await lookupHolder(digits);
+    } catch (error) {
+      holderName.textContent = 'استعلام ناموفق';
+      if (currentCardDigits() === digits) setLookupStatus(error.message || 'استعلام نام انجام نشد.', 'error');
+    }
   });
 
   document.querySelectorAll('.switch').forEach(sw => {
