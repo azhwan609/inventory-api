@@ -171,11 +171,12 @@
       current = 'home';
       history.replaceState({ dimeApp: 'dime', screen: 'home', idx: 0 }, '', '#home');
     };
-    if (typeof origCards === 'function') window.openCards = function () { apply('cards'); history.pushState({ dimeApp: 'dime', screen: 'cards', idx: ((history.state && history.state.idx) || 0) + 1 }, '', '#cards'); };
-    if (typeof origProfile === 'function') window.openProfile = function () { apply('profile'); history.pushState({ dimeApp: 'dime', screen: 'profile', idx: ((history.state && history.state.idx) || 0) + 1 }, '', '#profile'); };
+    if (typeof origCards === 'function') window.openCards = function () { var was = current; apply('cards'); if (was !== 'cards') history.pushState({ dimeApp: 'dime', screen: 'cards', idx: ((history.state && history.state.idx) || 0) + 1 }, '', '#cards'); };
+    if (typeof origProfile === 'function') window.openProfile = function () { var was = current; apply('profile'); if (was !== 'profile') history.pushState({ dimeApp: 'dime', screen: 'profile', idx: ((history.state && history.state.idx) || 0) + 1 }, '', '#profile'); };
     if (typeof origHome === 'function') window.goHome = function () {
-      if (history.state && history.state.idx > 0) history.back();
-      else { apply('home'); history.replaceState({ dimeApp: 'dime', screen: 'home', idx: 0 }, '', '#home'); }
+      var was = current;
+      apply('home');
+      if (was !== 'home') history.pushState({ dimeApp: 'dime', screen: 'home', idx: ((history.state && history.state.idx) || 0) + 1 }, '', '#home');
     };
 
     window.addEventListener('popstate', function (ev) {
