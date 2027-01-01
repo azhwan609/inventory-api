@@ -232,6 +232,17 @@
 }
 </style>
 
+
+<style>
+@keyframes pageFlipIn {
+  0% { opacity: 0; transform: translateX(24px) rotateY(6deg); }
+  100% { opacity: 1; transform: translateX(0) rotateY(0); }
+}
+.screen.active {
+  animation: pageFlipIn .45s cubic-bezier(.22,.61,.36,1);
+}
+</style>
+
 </head>
 <body>
 
@@ -287,7 +298,7 @@
     <div class="card-wrap">
       <div class="card-head">
         <div class="name">قرض‌الحسنه اشخاص حقیقی انفرادی اینترنتی</div>
-        <div class="acc">شماره حساب 768201256</div>
+        <div class="acc">شماره حساب ۲۵۰۰۱۰۰۱۵۵<br><span style="font-size:13px;opacity:.9">سعید یزدانی</span></div>
       </div>
       <div class="card-body">
         <div class="wallet">
