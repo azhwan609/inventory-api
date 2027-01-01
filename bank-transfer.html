@@ -486,9 +486,8 @@
 </div>
 
 <script>
-  const screens = document.querySelectorAll('.screen');
   function showScreen(id) {
-    screens.forEach(s => s.classList.toggle('active', s.id === id));
+    document.querySelectorAll('.screen').forEach(s => s.classList.toggle('active', s.id === id));
     window.scrollTo(0, 0);
   }
   document.querySelectorAll('[data-go]').forEach(btn => {
@@ -771,10 +770,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const btn = amountScreen.querySelector('.continue-btn');
   if (!btn) return;
 
-  const newBtn = btn.cloneNode(true);
-  btn.parentNode.replaceChild(newBtn, btn);
-
-  newBtn.addEventListener('click', (e) => {
+  btn.addEventListener('click', (e) => {
     e.preventDefault();
     showScreen('verify');
   });
