@@ -782,16 +782,27 @@ document.addEventListener('DOMContentLoaded', () => {
 </section>
 
 
+
+
+
 <script>
 document.addEventListener('DOMContentLoaded', () => {
+  // اطمینان از اینکه فقط دکمه ادامه‌ی صفحه مبلغ به verify می‌ره
   const amountScreen = document.getElementById('amount');
   if (!amountScreen) return;
+
   const btn = amountScreen.querySelector('.continue-btn');
   if (!btn) return;
 
   btn.addEventListener('click', (e) => {
     e.preventDefault();
-    showScreen('verify');
+    e.stopPropagation();
+    const verify = document.getElementById('verify');
+    if (verify) {
+      showScreen('verify');
+    } else {
+      console.error('verify screen missing');
+    }
   });
 });
 </script>
