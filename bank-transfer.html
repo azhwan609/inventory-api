@@ -360,12 +360,12 @@
 #splash-screen.hidden { opacity:0; visibility:hidden; pointer-events:none; }
 </style>
 
-<div id="welcome-screen" style="position:fixed;inset:0;z-index:9999;background:#111827;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center;">
+<div id="welcome-screen" style="display:none" style="position:fixed;inset:0;z-index:9999;background:#111827;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center;">
   <h1 style="font-size:32px;font-weight:800;color:#fff;margin-bottom:8px;">Dime</h1>
   <p style="font-size:16px;color:#e5e7eb;margin-bottom:4px;">بانک ملت هوشمندتر از همیشه</p>
   <p style="font-size:13px;color:#9ca3af;margin-bottom:28px;">بانکداری هوشمند، آینده‌ای روشن</p>
-  <button onclick="enterApp()" style="width:100%;max-width:300px;background:#e11d48;color:#fff;border:none;border-radius:10px;padding:14px;font-size:16px;font-family:inherit;cursor:pointer;">ورود</button>
-  <button onclick="enterApp()" style="width:100%;max-width:300px;background:#374151;color:#fff;border:none;border-radius:10px;padding:14px;font-size:16px;font-family:inherit;margin-top:12px;cursor:pointer;">ثبت نام</button>
+  <button onclick="checkLogin()" style="width:100%;max-width:300px;background:#e11d48;color:#fff;border:none;border-radius:10px;padding:14px;font-size:16px;font-family:inherit;cursor:pointer;">ورود</button>
+  <button onclick="checkLogin()" style="width:100%;max-width:300px;background:#374151;color:#fff;border:none;border-radius:10px;padding:14px;font-size:16px;font-family:inherit;margin-top:12px;cursor:pointer;">ثبت نام</button>
   <div style="margin-top:24px;font-size:11px;color:#6b7280;">© Bank Mellat</div>
 </div>
 
@@ -1301,6 +1301,54 @@ document.addEventListener('DOMContentLoaded', () => {
     <div style="text-align:center;color:#888;padding:60px 0">در حال بارگذاری...</div>
   </div>
 </section>
+
+
+<!-- ===== LOGIN SCREEN ===== -->
+<div id="login-screen" style="position:fixed;inset:0;z-index:10003;background:#111827;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center;">
+  <div style="font-size:34px;font-weight:900;color:#fff;margin-bottom:8px;direction:ltr"><span style="color:#e11d48">D</span>ime</div>
+  <div style="font-size:15px;color:#e5e7eb;margin-bottom:28px">بانک ملت هوشمندتر از همیشه</div>
+
+  <input id="login-username" type="text" placeholder="نام کاربری" style="width:100%;max-width:300px;padding:14px;border-radius:12px;border:1px solid #374151;background:#1f2937;color:#fff;font-family:inherit;font-size:15px;margin-bottom:12px;text-align:center" />
+  <input id="login-password" type="password" placeholder="رمز عبور" style="width:100%;max-width:300px;padding:14px;border-radius:12px;border:1px solid #374151;background:#1f2937;color:#fff;font-family:inherit;font-size:15px;margin-bottom:20px;text-align:center" />
+
+  <button onclick="checkLogin()" style="width:100%;max-width:300px;background:#e11d48;color:#fff;border:none;border-radius:12px;padding:14px;font-size:16px;font-family:inherit;cursor:pointer;">ورود</button>
+
+  <div id="login-error" style="color:#ef4444;font-size:13px;margin-top:12px;display:none">نام کاربری یا رمز اشتباه است</div>
+</div>
+
+<!-- ===== SUCCESS CHECK ===== -->
+<div id="login-success" style="display:none;position:fixed;inset:0;z-index:10004;background:#0d0d0d;align-items:center;justify-content:center;flex-direction:column;">
+  <div style="width:110px;height:110px;border-radius:50%;background:linear-gradient(135deg,#16a34a,#22c55e);display:flex;align-items:center;justify-content:center;font-size:56px;color:#fff;box-shadow:0 0 0 12px rgba(34,197,94,.15),0 0 0 24px rgba(34,197,94,.07);animation:popIn .5s cubic-bezier(.68,-.55,.27,1.55)">✓</div>
+  <div style="margin-top:20px;font-size:17px;color:#22c55e;font-weight:600">ورود موفق</div>
+</div>
+
+<style>
+@keyframes popIn {0%{transform:scale(0);opacity:0}70%{transform:scale(1.15)}100%{transform:scale(1);opacity:1}}
+</style>
+
+<script>
+function checkLogin(){
+  const u = document.getElementById('login-username').value.trim();
+  const p = document.getElementById('login-password').value.trim();
+  const err = document.getElementById('login-error');
+
+  if(u === 'SaaeD#1141' && p === 'azhwan609'){
+    err.style.display = 'none';
+    document.getElementById('login-screen').style.display = 'none';
+    const success = document.getElementById('login-success');
+    success.style.display = 'flex';
+    setTimeout(() => {
+      success.style.display = 'none';
+      document.getElementById('welcome-screen').style.display = 'none';
+      const sp = document.getElementById('splash-screen');
+      if(sp) sp.classList.add('hidden');
+      if(typeof showScreen === 'function') showScreen('home');
+    }, 1400);
+  } else {
+    err.style.display = 'block';
+  }
+}
+</script>
 
 </body>
 </html>
