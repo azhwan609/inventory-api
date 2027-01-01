@@ -724,5 +724,44 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 </script>
 
+
+<!-- ===== VERIFY SCREEN ===== -->
+<section class="screen" id="verify">
+  <div class="top-bar" style="padding:20px 18px 6px">
+    <button class="icon-btn" onclick="showScreen('amount')" style="border:none;font-size:26px">‹</button>
+    <h1 style="font-size:18px;font-weight:700">احراز هویت</h1>
+    <button class="icon-btn">?</button>
+  </div>
+
+  <div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0 24px;text-align:center">
+    <div style="width:150px;height:150px;border-radius:30px;background:radial-gradient(circle at 50% 40%,#2a2a2a,#1a1a1a);display:flex;align-items:center;justify-content:center;margin-bottom:28px;box-shadow:0 0 0 10px rgba(255,255,255,.03)">
+      <svg width="82" height="82" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.4">
+        <rect x="4" y="2" width="10" height="20" rx="2"/>
+        <path d="M8 18h2"/>
+        <circle cx="17" cy="9" r="3"/>
+        <path d="M16 9h2v2"/>
+        <rect x="15" y="5" width="4" height="4" rx="1" fill="#e11d48" stroke="none"/>
+      </svg>
+    </div>
+    <div style="font-size:22px;font-weight:800;margin-bottom:12px">نیاز به احراز هویت</div>
+    <div style="font-size:14px;color:#bbb;line-height:1.9">
+      برای استفاده از تمامی امکانات اپلیکیشن،<br>
+      لطفاً هویت خود را تایید کنید.
+    </div>
+  </div>
+
+  <button class="continue-btn" onclick="window.open('https://mellat.farashenasa.ir/','_blank')">
+    ادامه احراز هویت
+  </button>
+
+  <nav class="bottom-nav">
+    <button class="nav-item" data-go="profile"><span>👤</span>پروفایل</button>
+    <button class="nav-item" data-go="accounts"><span>💳</span>حساب و کارت</button>
+    <div class="robot">🤖</div>
+    <button class="nav-item active" data-go="transfer"><span style="color:#ff3b3b">⇄</span>انتقال وجه</button>
+    <button class="nav-item" data-go="home"><span>⌂</span>خانه</button>
+  </nav>
+</section>
+
 </body>
 </html>
