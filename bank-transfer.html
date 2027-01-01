@@ -318,6 +318,31 @@
 }
 </style>
 
+
+<style>
+.h-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: #242424;
+  border: 1px solid #333;
+  border-radius: 18px;
+  padding: 14px 16px;
+  margin-bottom: 12px;
+}
+.h-right { display: flex; align-items: center; gap: 12px; }
+.h-icon {
+  width: 44px; height: 44px; border-radius: 12px;
+  background: #1a1a1a; display: flex; align-items: center;
+  justify-content: center; font-size: 20px;
+}
+.h-title { font-size: 15px; font-weight: 600; color: #fff; }
+.h-sub { font-size: 12px; color: #888; margin-top: 4px; }
+.h-amt { font-size: 16px; font-weight: 700; direction: ltr; white-space: nowrap; }
+.h-amt.plus { color: #22c55e; }
+.h-amt.minus { color: #ef4444; }
+</style>
+
 </head>
 <body>
 
@@ -1252,6 +1277,30 @@ document.addEventListener('DOMContentLoaded', () => {
   </div>
   <div class="promo-cta">همین حالا دعوت کن ‹</div>
 </div>
+
+
+<!-- ============ صفحه گردش حساب ============ -->
+<section class="screen" id="history">
+  <div class="top-bar" style="padding:20px 18px 6px">
+    <button class="icon-btn" onclick="showScreen('accounts')" style="border:none;font-size:26px">‹</button>
+    <h1 style="font-size:20px;font-weight:700">گردش حساب</h1>
+    <button class="icon-btn">?</button>
+  </div>
+
+  <div style="margin:18px 16px 0;border:1.5px solid #555;border-radius:40px;height:56px;display:flex;align-items:center;justify-content:space-between;padding:0 18px">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#bbb" stroke-width="1.8">
+      <path d="M3 6h18l-2 12H5L3 6z"/>
+      <circle cx="9" cy="10" r="1.5"/>
+      <circle cx="15" cy="10" r="1.5"/>
+    </svg>
+    <div style="background:#2a2a2a;padding:6px 18px;border-radius:20px;font-size:15px;direction:ltr">۲۵۰۰۱۰۰۱۵۵</div>
+    <button id="history-refresh" onclick="loadHistory()" style="background:none;border:none;color:#bbb;font-size:22px;cursor:pointer">↻</button>
+  </div>
+
+  <div id="history-list" style="padding:22px 16px 0;flex:1;overflow-y:auto">
+    <div style="text-align:center;color:#888;padding:60px 0">در حال بارگذاری...</div>
+  </div>
+</section>
 
 </body>
 </html>
