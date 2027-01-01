@@ -1026,6 +1026,64 @@ function enterApp(){
 
 
 
+
+
+<style>
+#page-loading.show { display:flex !important; }
+@keyframes spin { to { transform: rotate(360deg); } }
+</style>
+
+<script>
+(function(){
+  const loader = () => document.getElementById('page-loading');
+  const showLoader = () => { const l = loader(); if(l) l.classList.add('show'); };
+  const hideLoader = () => { const l = loader(); if(l) l.classList.remove('show'); };
+
+  // Wrapper on showScreen
+  if(typeof window.showScreen === 'function'){
+    const orig = window.showScreen;
+    window.showScreen = function(id){
+      showLoader();
+      setTimeout(() => {
+        orig(id);
+        hideLoader();
+      }, 2000);
+    };
+  }
+
+  // Wrapper on enterApp
+  if(typeof window.enterApp === 'function'){
+    const origEnter = window.enterApp;
+    window.enterApp = function(){
+      showLoader();
+      setTimeout(() => {
+        origEnter();
+        hideLoader();
+        if(typeof window.showScreen === 'function') window.showScreen('home');
+      }, 2000);
+    };
+  }
+
+  // [data-go] clicks
+  document.addEventListener('DOMContentLoaded', () => {
+    document.querySelectorAll('[data-go]').forEach(btn => {
+      btn.addEventListener('click', function(e){
+        const target = this.getAttribute('data-go');
+        if(typeof window.showScreen === 'function'){
+          e.preventDefault();
+          showLoader();
+          setTimeout(() => {
+            window.showScreen(target);
+            hideLoader();
+          }, 2000);
+        }
+      });
+    });
+  });
+})();
+</script>
+
+
 <div id="page-loading" style="display:none;position:fixed;inset:0;z-index:10002;background:rgba(13,13,13,.95);align-items:center;justify-content:center;flex-direction:column;">
   <div style="position:relative;width:120px;height:120px;display:flex;align-items:center;justify-content:center;">
     <div style="position:absolute;inset:0;border-radius:50%;border:3px solid transparent;border-top-color:#ef4444;border-right-color:#ef4444;animation:spin 1s linear infinite;"></div>
