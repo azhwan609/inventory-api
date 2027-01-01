@@ -220,6 +220,18 @@
 }
 </style>
 
+
+<style>
+@keyframes robotPulse {
+  0%, 100% { transform: scale(1); filter: drop-shadow(0 0 2px rgba(255,255,255,.15)); }
+  50% { transform: scale(1.08); filter: drop-shadow(0 0 8px rgba(255,255,255,.45)); }
+}
+.robot, .dm-robot, .assistant-btn, .robot svg {
+  animation: robotPulse 2.4s ease-in-out infinite;
+  transform-origin: center;
+}
+</style>
+
 </head>
 <body>
 
