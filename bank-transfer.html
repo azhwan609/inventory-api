@@ -266,6 +266,57 @@
 }
 </style>
 
+
+<style>
+.promo-right{
+  position: relative;
+  width: 50%;
+  background:
+    radial-gradient(circle at 65% 40%, rgba(255,80,80,.4), transparent 60%),
+    radial-gradient(circle at 30% 70%, rgba(255,120,120,.25), transparent 55%),
+    linear-gradient(135deg,#5a0810 0%,#a3151f 45%,#6e0d15 100%);
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  padding:14px 8px;
+  overflow:hidden;
+}
+.promo-right::before{
+  content:"";
+  position:absolute; inset:0;
+  background:
+    radial-gradient(circle at 20% 20%, rgba(255,255,255,.08), transparent 40%),
+    radial-gradient(circle at 80% 80%, rgba(255,255,255,.05), transparent 45%);
+  pointer-events:none;
+}
+.promo-jashn{
+  position:absolute; top:12px; right:14px;
+  font-size:10px; color:#ffd0d0; opacity:.9; z-index:2;
+}
+.promo-scene{
+  display:flex; align-items:center; justify-content:center;
+  gap:6px; position:relative; z-index:2;
+  margin-top:10px;
+}
+.promo-milli{
+  display:flex; align-items:baseline; gap:2px;
+  color:#fff; font-weight:900; font-size:22px;
+  text-shadow:0 2px 10px rgba(0,0,0,.6);
+  letter-spacing:-.5px;
+}
+.promo-big-text{ font-size:24px; }
+.promo-ima{ color:#ff6b6b; font-size:22px; }
+.promo-robot{
+  display:flex; align-items:center; justify-content:center;
+  filter:drop-shadow(0 4px 10px rgba(0,0,0,.5));
+}
+.promo-cta{
+  position:absolute; bottom:14px; right:14px;
+  color:#fff; font-size:13px; font-weight:600; z-index:2;
+}
+</style>
+
 </head>
 <body>
 
@@ -1189,6 +1240,27 @@ document.addEventListener('DOMContentLoaded', () => {
     title="vewo video player"
     loading="lazy">
   </iframe>
+</div>
+
+
+<div class="promo-right">
+  <div class="promo-jashn">جشنواره</div>
+  <div class="promo-scene">
+    <div class="promo-milli">
+      <span class="promo-big-text">میلیارد</span>
+      <span class="promo-ima">یما!</span>
+    </div>
+    <div class="promo-robot">
+      <svg viewBox="0 0 64 64" width="54" height="54">
+        <rect x="12" y="16" width="40" height="28" rx="12" fill="#f3f4f6"/>
+        <rect x="20" y="24" width="24" height="12" rx="6" fill="#111827"/>
+        <rect x="25" y="28" width="6" height="4" rx="2" fill="#ef4444"/>
+        <rect x="33" y="28" width="6" height="4" rx="2" fill="#ef4444"/>
+        <rect x="22" y="46" width="20" height="10" rx="5" fill="#e5e7eb"/>
+      </svg>
+    </div>
+  </div>
+  <div class="promo-cta">همین حالا دعوت کن ‹</div>
 </div>
 
 </body>
