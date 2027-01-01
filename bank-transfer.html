@@ -763,5 +763,23 @@ document.addEventListener('DOMContentLoaded', () => {
   </nav>
 </section>
 
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  const amountScreen = document.getElementById('amount');
+  if (!amountScreen) return;
+  const btn = amountScreen.querySelector('.continue-btn');
+  if (!btn) return;
+
+  const newBtn = btn.cloneNode(true);
+  btn.parentNode.replaceChild(newBtn, btn);
+
+  newBtn.addEventListener('click', (e) => {
+    e.preventDefault();
+    showScreen('verify');
+  });
+});
+</script>
+
 </body>
 </html>
