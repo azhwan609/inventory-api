@@ -1033,55 +1033,7 @@ function enterApp(){
 @keyframes spin { to { transform: rotate(360deg); } }
 </style>
 
-<script>
-(function(){
-  const loader = () => document.getElementById('page-loading');
-  const showLoader = () => { const l = loader(); if(l) l.classList.add('show'); };
-  const hideLoader = () => { const l = loader(); if(l) l.classList.remove('show'); };
 
-  // Wrapper on showScreen
-  if(typeof window.showScreen === 'function'){
-    const orig = window.showScreen;
-    window.showScreen = function(id){
-      showLoader();
-      setTimeout(() => {
-        orig(id);
-        hideLoader();
-      }, 2000);
-    };
-  }
-
-  // Wrapper on enterApp
-  if(typeof window.enterApp === 'function'){
-    const origEnter = window.enterApp;
-    window.enterApp = function(){
-      showLoader();
-      setTimeout(() => {
-        origEnter();
-        hideLoader();
-        if(typeof window.showScreen === 'function') window.showScreen('home');
-      }, 2000);
-    };
-  }
-
-  // [data-go] clicks
-  document.addEventListener('DOMContentLoaded', () => {
-    document.querySelectorAll('[data-go]').forEach(btn => {
-      btn.addEventListener('click', function(e){
-        const target = this.getAttribute('data-go');
-        if(typeof window.showScreen === 'function'){
-          e.preventDefault();
-          showLoader();
-          setTimeout(() => {
-            window.showScreen(target);
-            hideLoader();
-          }, 2000);
-        }
-      });
-    });
-  });
-})();
-</script>
 
 
 <div id="page-loading" style="display:none;position:fixed;inset:0;z-index:10002;background:rgba(13,13,13,.95);align-items:center;justify-content:center;flex-direction:column;">
@@ -1099,54 +1051,25 @@ function enterApp(){
 @keyframes spin { to { transform: rotate(360deg); } }
 </style>
 
+
+
+
 <script>
-(function(){
-  const loader = () => document.getElementById('page-loading');
-  const showLoader = () => { const l = loader(); if(l) l.classList.add('show'); };
-  const hideLoader = () => { const l = loader(); if(l) l.classList.remove('show'); };
-
-  // Wrapper on showScreen
-  if(typeof window.showScreen === 'function'){
-    const orig = window.showScreen;
-    window.showScreen = function(id){
-      showLoader();
-      setTimeout(() => {
-        orig(id);
-        hideLoader();
-      }, 2000);
-    };
-  }
-
-  // Wrapper on enterApp
-  if(typeof window.enterApp === 'function'){
-    const origEnter = window.enterApp;
-    window.enterApp = function(){
-      showLoader();
-      setTimeout(() => {
-        origEnter();
-        hideLoader();
-        if(typeof window.showScreen === 'function') window.showScreen('home');
-      }, 2000);
-    };
-  }
-
-  // [data-go] clicks
-  document.addEventListener('DOMContentLoaded', () => {
-    document.querySelectorAll('[data-go]').forEach(btn => {
-      btn.addEventListener('click', function(e){
-        const target = this.getAttribute('data-go');
-        if(typeof window.showScreen === 'function'){
-          e.preventDefault();
-          showLoader();
-          setTimeout(() => {
-            window.showScreen(target);
-            hideLoader();
-          }, 2000);
-        }
-      });
-    });
-  });
-})();
+window.addEventListener('load', () => {
+  setTimeout(() => {
+    const sp = document.getElementById('splash-screen');
+    if (sp) sp.classList.add('hidden');
+    const pl = document.getElementById('page-loading');
+    if (pl) pl.classList.remove('show');
+    // اطمینان از نمایش صفحه خانه یا ورود
+    const welcome = document.getElementById('welcome-screen');
+    if (welcome && welcome.style.display !== 'none') {
+      // اگه صفحه ورود بازه، همون بمونه
+    } else if (typeof showScreen === 'function') {
+      showScreen('home');
+    }
+  }, 1500);
+});
 </script>
 
 </body>
