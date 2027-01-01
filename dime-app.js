@@ -51,7 +51,25 @@
     '#home .service{gap:8px;font-size:11px;line-height:1.4}',
     '#home .service-circle{width:58px;height:58px;background:#3b3b3b}',
     '#home .bottom-nav{margin-top:14px}',
-    '@media(max-width:360px){#home .home-head{padding-inline:12px}#home .quick-circle{width:54px;height:54px}#home .service-circle{width:52px;height:52px}#home .promo-title{font-size:16px}#home .promo-text{width:46%}}'
+    '@media(max-width:360px){#home .home-head{padding-inline:12px}#home .quick-circle{width:54px;height:54px}#home .service-circle{width:52px;height:52px}#home .promo-title{font-size:16px}#home .promo-text{width:46%}}',
+    '#home .greeting{font-size:15px;gap:8px;color:#fff}',
+    '#home .mini-avatar{width:44px;height:44px;font-size:21px}',
+    '#home .quick-circle{width:52px;height:52px}',
+    '#home .quick{font-size:11px}',
+    '#home .promo{margin-top:8px;height:190px}',
+    '#home .home-head{padding-bottom:10px}',
+    '#home .see-all{margin-top:auto;padding-top:30px;font-size:14px}',
+    '#home .spacer{flex:0 0 6px;min-height:6px}',
+    '#home .services{padding-top:18px}',
+    '#home .service-circle{width:52px;height:52px}',
+    '.app{position:relative;overflow-x:clip}',
+    '.screen.dime-enter{display:flex!important;animation:dimeIn .36s cubic-bezier(.22,.9,.28,1) both}',
+    '.screen.dime-enter-back{display:flex!important;animation:dimeInBack .36s cubic-bezier(.22,.9,.28,1) both}',
+    '.screen.dime-leave{display:flex!important;position:absolute;inset:0;width:100%;z-index:8;animation:dimeOut .30s ease both;pointer-events:none}',
+    '@keyframes dimeIn{from{opacity:0;transform:translateX(-28px)}to{opacity:1;transform:translateX(0)}}',
+    '@keyframes dimeInBack{from{opacity:0;transform:translateX(28px)}to{opacity:1;transform:translateX(0)}}',
+    '@keyframes dimeOut{from{opacity:1;transform:translateX(0)}to{opacity:.25;transform:translateX(16px)}}',
+    '@media (prefers-reduced-motion:reduce){.screen.dime-enter,.screen.dime-enter-back,.screen.dime-leave{animation:none!important}}'
   ].join('\n');
   document.head.appendChild(style);
 
@@ -141,9 +159,26 @@
     if (valid[fromHash] && fromHash !== current) { origShow(fromHash); current = fromHash; }
     history.replaceState({ dimeApp: 'bank', screen: current, idx: 0 }, '', '#' + current);
 
+    var animTimer = null;
+    function animateTo(id, direction) {
+      var prev = document.querySelector('.screen.active');
+      origShow(id);
+      var next = document.getElementById(id);
+      if (!next || prev === next) return;
+      document.querySelectorAll('.dime-leave').forEach(function (s) { if (s !== prev) s.classList.remove('dime-leave'); });
+      next.classList.remove('dime-enter', 'dime-enter-back');
+      void next.offsetWidth;
+      next.classList.add(direction === 'back' ? 'dime-enter-back' : 'dime-enter');
+      if (prev) prev.classList.add('dime-leave');
+      if (animTimer) clearTimeout(animTimer);
+      animTimer = setTimeout(function () {
+        next.classList.remove('dime-enter', 'dime-enter-back');
+        if (prev) prev.classList.remove('dime-leave');
+      }, 390);
+    }
     function showBank(id, push) {
       if (!valid[id]) return;
-      origShow(id);
+      animateTo(id, push ? 'forward' : 'back');
       if (id === 'accounts') loadDimeBalance();
       if (push && id !== current) {
         var idx = ((history.state && history.state.idx) || 0) + 1;
@@ -164,7 +199,7 @@
 
     window.addEventListener('popstate', function (ev) {
       var id = (ev.state && ev.state.screen) || window.location.hash.replace('#', '') || 'accounts';
-      if (valid[id]) { origShow(id); current = id; if (id === 'accounts') loadDimeBalance(); }
+      if (valid[id]) { animateTo(id, 'back'); current = id; if (id === 'accounts') loadDimeBalance(); }
     });
   }
 
@@ -227,7 +262,7 @@
     if (!home) return;
     var brand = home.querySelector('.home-brand');
     if (brand) brand.innerHTML = '<span class="dime-logo-d">D</span>ime';
-    var greet = home.querySelector('.greeting-text');
+    var greet = home.querySelector('.greeting span');
     if (greet) greet.textContent = 'سلام، کاربر 👋';
     var avatar = home.querySelector('.mini-avatar');
     if (avatar) avatar.textContent = '👤';
