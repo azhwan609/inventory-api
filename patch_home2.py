@@ -8,9 +8,8 @@ def rep(old, new):
     assert text.count(old) == 1, f'expected 1 match, got {text.count(old)}: {old[:70]!r}'
     text = text.replace(old, new)
 
-# 1) Home closeness + page-transition styles, appended last so they win the cascade
 old_media = "    '@media(max-width:360px){#home .home-head{padding-inline:12px}#home .quick-circle{width:54px;height:54px}#home .service-circle{width:52px;height:52px}#home .promo-title{font-size:16px}#home .promo-text{width:46%}}'"
-new_media = old_media + ",\n" + "\n".join([
+new_media = old_media + ",\n" + ",\n".join([
     "    '#home .greeting{font-size:15px;gap:8px;color:#fff}'",
     "    '#home .mini-avatar{width:44px;height:44px;font-size:21px}'",
     "    '#home .quick-circle{width:52px;height:52px}'",
@@ -32,7 +31,6 @@ new_media = old_media + ",\n" + "\n".join([
 ])
 rep(old_media, new_media)
 
-# 2) Animated screen switching inside bank navigation
 rep(
     """    function showBank(id, push) {
       if (!valid[id]) return;
@@ -62,9 +60,6 @@ rep(
     "if (valid[id]) { origShow(id); current = id; if (id === 'accounts') loadDimeBalance(); }",
     "if (valid[id]) { animateTo(id, 'back'); current = id; if (id === 'accounts') loadDimeBalance(); }"
 )
-rep("else showBank(back.getAttribute('data-go') || 'accounts', false);", "else showBank(back.getAttribute('data-go') || 'accounts', false);")
-
-# 3) Greeting text selector: the real markup has no .greeting-text class
 rep(
     "var greet = home.querySelector('.greeting-text');",
     "var greet = home.querySelector('.greeting span');"
