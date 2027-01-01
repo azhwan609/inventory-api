@@ -7,9 +7,9 @@
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body { font-family: Vazirmatn, Tahoma, "Segoe UI", sans-serif; background: #111; display: flex; justify-content: center; min-height: 100vh; color: #fff; }
-  .app { width: 100%; max-width: 400px; background: #1e1e1e; min-height: 100vh; display: flex; flex-direction: column; }
-  .screen { display: none; flex: 1; flex-direction: column; }
-  .screen.active { display: flex; }
+  .app { width: 100%; max-width: 400px; background: #1e1e1e; min-height: 100vh; display: flex; flex-direction: column; position: relative; overflow: hidden; }
+  .screen { position: absolute; inset: 0; display: flex; flex-direction: column; opacity: 0; transform: translateX(100%); transition: transform .32s ease, opacity .32s ease; pointer-events: none; overflow-y: auto; }
+  .screen.active { opacity: 1; transform: translateX(0); pointer-events: auto; }
   .top-bar { display: flex; align-items: center; justify-content: space-between; padding: 18px 16px 4px; }
   .top-bar h1 { font-size: 21px; font-weight: 500; }
   .icon-btn { width: 36px; height: 36px; border: 2px solid #fff; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: none; color: #fff; font-size: 17px; cursor: pointer; font-family: inherit; }
@@ -486,8 +486,25 @@
 </div>
 
 <script>
+  const __screenOrder = Array.from(document.querySelectorAll('.screen')).map(s => s.id);
   function showScreen(id) {
-    document.querySelectorAll('.screen').forEach(s => s.classList.toggle('active', s.id === id));
+    const next = document.getElementById(id);
+    if (!next) return;
+    const current = document.querySelector('.screen.active');
+    if (current === next) return;
+    const forward = __screenOrder.indexOf(id) >= __screenOrder.indexOf(current ? current.id : id);
+    if (current) {
+      current.classList.remove('active');
+      current.style.transform = forward ? 'translateX(-100%)' : 'translateX(100%)';
+      current.style.opacity = '0';
+      setTimeout(() => { current.style.transform = ''; current.style.opacity = ''; }, 340);
+    }
+    next.style.transform = forward ? 'translateX(100%)' : 'translateX(-100%)';
+    next.style.opacity = '0';
+    void next.offsetWidth;
+    next.classList.add('active');
+    next.style.transform = 'translateX(0)';
+    next.style.opacity = '1';
     window.scrollTo(0, 0);
   }
   document.querySelectorAll('[data-go]').forEach(btn => {
