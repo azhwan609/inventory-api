@@ -1002,5 +1002,71 @@ function enterApp(){
 }
 </script>
 
+
+<div id="page-loading" style="display:none;position:fixed;inset:0;z-index:10002;background:rgba(13,13,13,.92);align-items:center;justify-content:center;flex-direction:column;transition:opacity .3s ease;">
+  <div style="position:relative;width:120px;height:120px;display:flex;align-items:center;justify-content:center;">
+    <div style="position:absolute;inset:0;border-radius:50%;border:3px solid transparent;border-top-color:#ef4444;border-right-color:#ef4444;animation:spin 1s linear infinite;"></div>
+    <div style="position:absolute;inset:14px;border-radius:50%;border:3px solid transparent;border-top-color:#f97316;border-left-color:#ef4444;animation:spin 1s linear infinite reverse;"></div>
+    <svg width="40" height="40" viewBox="0 0 64 64" fill="none" style="position:relative;z-index:2;">
+      <path d="M20 18 H36 C44 18 50 24 50 32 C50 40 44 46 36 46 H20" stroke="#ef4444" stroke-width="8" stroke-linecap="round" fill="none"/>
+    </svg>
+  </div>
+</div>
+
+<style>
+#page-loading.show { display:flex !important; }
+@keyframes spin { to { transform: rotate(360deg); } }
+</style>
+
+
+<script>
+(function(){
+  const loader = () => document.getElementById('page-loading');
+  const showLoader = () => { const l = loader(); if(l) l.classList.add('show'); };
+  const hideLoader = () => { const l = loader(); if(l) l.classList.remove('show'); };
+
+  // Intercept showScreen
+  if(typeof window.showScreen === 'function'){
+    const orig = window.showScreen;
+    window.showScreen = function(id){
+      showLoader();
+      setTimeout(() => {
+        orig(id);
+        hideLoader();
+      }, 800);
+    };
+  }
+
+  // Intercept any [data-go] click for safety
+  document.addEventListener('DOMContentLoaded', () => {
+    document.querySelectorAll('[data-go]').forEach(btn => {
+      btn.addEventListener('click', function(e){
+        const target = this.getAttribute('data-go');
+        if(typeof window.showScreen === 'function'){
+          e.preventDefault();
+          showLoader();
+          setTimeout(() => {
+            window.showScreen(target);
+            hideLoader();
+          }, 800);
+        }
+      });
+    });
+  });
+
+  // Ensure after enterApp home opens with loader
+  if(typeof window.enterApp === 'function'){
+    const origEnter = window.enterApp;
+    window.enterApp = function(){
+      showLoader();
+      setTimeout(() => {
+        origEnter();
+        hideLoader();
+      }, 800);
+    };
+  }
+})();
+</script>
+
 </body>
 </html>
