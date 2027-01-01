@@ -233,13 +233,36 @@
 </style>
 
 
+
+
+
 <style>
-@keyframes pageFlipIn {
-  0% { opacity: 0; transform: translateX(24px) rotateY(6deg); }
-  100% { opacity: 1; transform: translateX(0) rotateY(0); }
+@keyframes pageSlideIn {
+  0% { opacity: 0; transform: translateX(12px); }
+  100% { opacity: 1; transform: translateX(0); }
 }
 .screen.active {
-  animation: pageFlipIn .45s cubic-bezier(.22,.61,.36,1);
+  animation: pageSlideIn .3s ease-out;
+}
+/* بزرگ‌تر کردن نوار پایین */
+.bottom-nav {
+  padding: 18px 8px 16px !important;
+  font-size: 13px !important;
+}
+.nav-item {
+  width: 84px !important;
+  font-size: 13px !important;
+  gap: 6px !important;
+}
+.nav-item svg {
+  width: 28px !important;
+  height: 28px !important;
+}
+.robot {
+  width: 64px !important;
+  height: 64px !important;
+  font-size: 30px !important;
+  margin-bottom: 16px !important;
 }
 </style>
 
